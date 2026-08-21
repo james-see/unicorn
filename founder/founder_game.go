@@ -661,7 +661,7 @@ func (fs *FounderState) UpdateBoardSentiment() {
 	}
 
 	// Runway matters
-	if fs.CashRunwayMonths <= 3 {
+	if fs.CashRunwayMonths >= 0 && fs.CashRunwayMonths <= 3 {
 		score -= 25
 	} else if fs.CashRunwayMonths > 12 {
 		score += 10
