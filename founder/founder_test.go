@@ -162,3 +162,42 @@ func TestGetFinalScore(t *testing.T) {
 		t.Errorf("Founder equity should be between 0 and 100, got %.2f", founderEquity)
 	}
 }
+
+func TestUpdateBoardSentimentDoesNotPenalizeInfiniteRunway(t *testing.T) {
+	fs := &FounderState{
+		FundingRounds:      []FundingRound{{RoundName: "Seed"}},
+		MonthlyGrowthRate:  -0.098,
+		CashRunwayMonths:   -1,
+		MRR:                350000,
+		MonthlyTeamCost:    200000,
+		MonthlyComputeCost: 50000,
+		MonthlyODCCost:     25000,
+		CustomerChurnRate:  0.05,
+	}
+
+	fs.UpdateBoardSentiment()
+
+	if fs.BoardSentiment != "neutral" {
+		t.Fatalf("expected profitable company with infinite runway to have neutral sentiment, got %q", fs.BoardSentiment)
+	}
+	if fs.BoardPressure != 50 {
+		t.Errorf("expected board pressure 50, got %d", fs.BoardPressure)
+	}
+}
+
+func TestUpdateBoardSentimentPenalizesLowRunway(t *testing.T) {
+	fs := &FounderState{
+		FundingRounds:     []FundingRound{{RoundName: "Seed"}},
+		CashRunwayMonths:  3,
+		CustomerChurnRate: 0.05,
+	}
+
+	fs.UpdateBoardSentiment()
+
+	if fs.BoardSentiment != "angry" {
+		t.Fatalf("expected three months of runway to trigger angry sentiment, got %q", fs.BoardSentiment)
+	}
+	if fs.BoardPressure != 95 {
+		t.Errorf("expected board pressure 95, got %d", fs.BoardPressure)
+	}
+}
